@@ -3,18 +3,19 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @TeleOp(name = "OutreachRobotTeleOp", group = "LinearOpMode")
-public class TeleOpMode extends LinearOpMode {
+public class OutreachRobotTeleOp extends LinearOpMode {
 
     // --- Hardware Configuration Names ---
     private static final String FRONT_LEFT_NAME = "frontLeft";
     private static final String FRONT_RIGHT_NAME = "frontRight";
     private static final String BACK_LEFT_NAME = "backLeft";
     private static final String BACK_RIGHT_NAME = "backRight";
-    private static final String OUTREACH_MOTOR_NAME = "slideMotor";
+    private static final String OUTREACH_MOTOR_NAME = "outreachMotor";
     private static final String PINCH_SERVO_NAME = "PinchServo";
 
     // --- Tuning Constants (Magic Numbers) ---
@@ -32,7 +33,7 @@ public class TeleOpMode extends LinearOpMode {
     private DcMotor frontRight = null;
     private DcMotor backLeft = null;
     private DcMotor backRight = null;
-    private DcMotor outreachMotor = null;
+    private DcMotorEx outreachMotor = null; // Upgraded to DcMotorEx for enhanced encoder reading
     private Servo pinchServo = null;
 
     @Override
@@ -42,7 +43,7 @@ public class TeleOpMode extends LinearOpMode {
         frontRight = hardwareMap.get(DcMotor.class, FRONT_RIGHT_NAME);
         backLeft = hardwareMap.get(DcMotor.class, BACK_LEFT_NAME);
         backRight = hardwareMap.get(DcMotor.class, BACK_RIGHT_NAME);
-        outreachMotor = hardwareMap.get(DcMotor.class, OUTREACH_MOTOR_NAME);
+        outreachMotor = hardwareMap.get(DcMotorEx.class, OUTREACH_MOTOR_NAME);
         pinchServo = hardwareMap.get(Servo.class, PINCH_SERVO_NAME);
 
         // 2. Configure Motor Directions
@@ -52,11 +53,16 @@ public class TeleOpMode extends LinearOpMode {
         backRight.setDirection(DcMotorSimple.Direction.FORWARD);
         outreachMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        // 3. Set Zero Power Behaviors
+        // 3. Reset and set encoder mode for the outreach motor
+        outreachMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // Keeps raw power control while reading position
+
+        // 4. Set Zero Power Behaviors
         frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         backLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        outreachMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         // Set initial starting position for the servo
         pinchServo.setPosition(SERVO_CLOSED_POSITION);
@@ -101,7 +107,6 @@ public class TeleOpMode extends LinearOpMode {
             // ==========================================
             // PINCH SERVO CONTROL (Bumpers)
             // ==========================================
-            // Right Bumper opens, Left Bumper closes
             if (gamepad1.right_bumper) {
                 pinchServo.setPosition(SERVO_OPEN_POSITION);
             } else if (gamepad1.left_bumper) {
@@ -114,6 +119,7 @@ public class TeleOpMode extends LinearOpMode {
             telemetry.addData("Status", "Running");
             telemetry.addData("Drive Powers", "FL: %.2f | FR: %.2f", frontLeftPower, frontRightPower);
             telemetry.addData("Outreach Power", outreachMotor.getPower());
+            telemetry.addData("Outreach Position (Ticks)", outreachMotor.getCurrentPosition()); // Added encoder reading
             telemetry.addData("Servo Position", pinchServo.getPosition());
             telemetry.update();
         }
