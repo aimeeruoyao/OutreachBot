@@ -8,7 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @TeleOp(name = "OutreachRobotTeleOp", group = "LinearOpMode")
-public class OutreachRobotTeleOp extends LinearOpMode {
+public class TeleOpMode extends LinearOpMode {
 
     // --- Hardware Configuration Names ---
     private static final String FRONT_LEFT_NAME = "frontLeft";
@@ -22,7 +22,9 @@ public class OutreachRobotTeleOp extends LinearOpMode {
     private static final double DRIVE_SPEED_SCALER = 0.85;
     private static final double MOTOR_POWER_FORWARD = 0.50;
     private static final double MOTOR_POWER_REVERSE = -0.50;
-    private static final double MOTOR_POWER_STOP = 0.0;
+    private static final int MOTOR_TARGET_UP = 1300;
+    private static final int MOTOR_TARGET_DOWN = 0;
+    private static final double MOTOR_POSITION_SPEED_LIMIT = 0.60; // Max speed allowed when moving to positions
 
     // Servo Positions (Scale: 0.0 to 1.0)
     private static final double SERVO_OPEN_POSITION = 1.0;
@@ -33,7 +35,7 @@ public class OutreachRobotTeleOp extends LinearOpMode {
     private DcMotor frontRight = null;
     private DcMotor backLeft = null;
     private DcMotor backRight = null;
-    private DcMotorEx outreachMotor = null; // Upgraded to DcMotorEx for enhanced encoder reading
+    private DcMotorEx outreachMotor = null;
     private Servo pinchServo = null;
 
     @Override
@@ -55,7 +57,7 @@ public class OutreachRobotTeleOp extends LinearOpMode {
 
         // 3. Reset and set encoder mode for the outreach motor
         outreachMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // Keeps raw power control while reading position
+        outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         // 4. Set Zero Power Behaviors
         frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -78,8 +80,8 @@ public class OutreachRobotTeleOp extends LinearOpMode {
             // MECANUM DRIVE KINEMATICS
             // ==========================================
             double y = -gamepad1.left_stick_y;
-            double x = gamepad1.left_stick_x;
-            double rx = gamepad1.right_stick_x;
+            double x = -gamepad1.left_stick_x;
+            double rx = -gamepad1.right_stick_x;
 
             double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0);
 
@@ -94,14 +96,36 @@ public class OutreachRobotTeleOp extends LinearOpMode {
             backRight.setPower(backRightPower * DRIVE_SPEED_SCALER);
 
             // ==========================================
-            // OUTREACH MOTOR CONTROL (Buttons A / B)
+            // OUTREACH MOTOR CONTROL (Cleaned Logic)
             // ==========================================
-            if (gamepad1.a) {
+            if (gamepad1.x) {
+                // Manual Forward
+                outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                 outreachMotor.setPower(MOTOR_POWER_FORWARD);
-            } else if (gamepad1.b) {
+            } else if (gamepad1.y) {
+                // Manual Reverse
+                outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                 outreachMotor.setPower(MOTOR_POWER_REVERSE);
+            } else if (gamepad1.right_trigger > 0.5) {
+                // Go to absolute position UP
+                outreachMotor.setTargetPosition(MOTOR_TARGET_UP);
+                outreachMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+                outreachMotor.setPower(MOTOR_POSITION_SPEED_LIMIT);
+            } else if (gamepad1.left_trigger > 0.5) {
+                // Go to absolute position DOWN
+                outreachMotor.setTargetPosition(MOTOR_TARGET_DOWN);
+                outreachMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+                outreachMotor.setPower(MOTOR_POSITION_SPEED_LIMIT);
+            } else if (gamepad1.a) {
+                // Reset Encoder safety manual trigger
+                outreachMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+                outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             } else {
-                outreachMotor.setPower(MOTOR_POWER_STOP);
+                // If we are in position mode, let it run to the position.
+                // If we are in manual mode, stop the motor.
+                if (outreachMotor.getMode() == DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
+                    outreachMotor.setPower(0.0);
+                }
             }
 
             // ==========================================
@@ -118,8 +142,9 @@ public class OutreachRobotTeleOp extends LinearOpMode {
             // ==========================================
             telemetry.addData("Status", "Running");
             telemetry.addData("Drive Powers", "FL: %.2f | FR: %.2f", frontLeftPower, frontRightPower);
+            telemetry.addData("Outreach Mode", outreachMotor.getMode());
             telemetry.addData("Outreach Power", outreachMotor.getPower());
-            telemetry.addData("Outreach Position (Ticks)", outreachMotor.getCurrentPosition()); // Added encoder reading
+            telemetry.addData("Outreach Position (Ticks)", outreachMotor.getCurrentPosition());
             telemetry.addData("Servo Position", pinchServo.getPosition());
             telemetry.update();
         }
