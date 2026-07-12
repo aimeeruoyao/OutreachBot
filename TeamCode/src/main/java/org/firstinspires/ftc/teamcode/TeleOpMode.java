@@ -28,7 +28,7 @@ public class TeleOpMode extends LinearOpMode {
 
     // Servo Positions (Scale: 0.0 to 1.0)
     private static final double SERVO_OPEN_POSITION = 1.0;
-    private static final double SERVO_CLOSED_POSITION = 0.0;
+    private static final double SERVO_CLOSED_POSITION = 0.2;
 
     // --- Hardware Members ---
     private DcMotor frontLeft = null;
