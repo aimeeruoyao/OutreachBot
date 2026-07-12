@@ -27,7 +27,7 @@ public class TeleOpMode extends LinearOpMode {
     private static final double MOTOR_POSITION_SPEED_LIMIT = 0.60; // Max speed allowed when moving to positions
 
     // Servo Positions (Scale: 0.0 to 1.0)
-    private static final double SERVO_OPEN_POSITION = 1.0;
+    private static final double SERVO_OPEN_POSITION = 0.8;
     private static final double SERVO_CLOSED_POSITION = 0.2;
 
     // --- Hardware Members ---
