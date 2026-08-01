@@ -19,16 +19,17 @@ public class TeleOpMode extends LinearOpMode {
     private static final String PINCH_SERVO_NAME = "PinchServo";
 
     // --- Tuning Constants (Magic Numbers) ---
-    private static final double DRIVE_SPEED_SCALER = 0.85;
-    private static final double MOTOR_POWER_FORWARD = 0.50;
-    private static final double MOTOR_POWER_REVERSE = -0.50;
+    private static final double DRIVE_SPEED_SCALER = 0.5;
+    private static final double MOTOR_POWER_FORWARD = 0.30;
+    private static final double MOTOR_POWER_REVERSE = -0.30;
     private static final int MOTOR_TARGET_UP = 1300;
     private static final int MOTOR_TARGET_DOWN = 0;
     private static final double MOTOR_POSITION_SPEED_LIMIT = 0.60; // Max speed allowed when moving to positions
 
     // Servo Positions (Scale: 0.0 to 1.0)
-    private static final double SERVO_OPEN_POSITION = 0.8;
-    private static final double SERVO_CLOSED_POSITION = 0.2;
+    private static final double SERVO_OPEN_POSITION = 0.7;
+    private static final double SERVO_CLOSED_POSITION = 0.4;
+
     // --- Hardware Members ---
     private DcMotor frontLeft = null;
     private DcMotor frontRight = null;
@@ -80,7 +81,7 @@ public class TeleOpMode extends LinearOpMode {
             // ==========================================
             double y = -gamepad1.left_stick_y;
             double x = -gamepad1.left_stick_x;
-            double rx = -gamepad1.right_stick_x;
+            double rx = -gamepad1.right_stick_x * 0.7;
 
             double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0);
 
@@ -100,10 +101,14 @@ public class TeleOpMode extends LinearOpMode {
             if (gamepad1.x) {
                 // Manual Forward
                 outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                outreachMotor.setTargetPosition(0);
+                outreachMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
                 outreachMotor.setPower(MOTOR_POWER_FORWARD);
             } else if (gamepad1.y) {
                 // Manual Reverse
                 outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                outreachMotor.setTargetPosition(-1300);
+                outreachMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
                 outreachMotor.setPower(MOTOR_POWER_REVERSE);
             } else if (gamepad1.right_trigger > 0.5) {
                 // Go to absolute position UP
@@ -115,11 +120,11 @@ public class TeleOpMode extends LinearOpMode {
                 outreachMotor.setTargetPosition(MOTOR_TARGET_DOWN);
                 outreachMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
                 outreachMotor.setPower(MOTOR_POSITION_SPEED_LIMIT);
-            } else if (gamepad1.a) {
+            } /*else if (gamepad1.a) {
                 // Reset Encoder safety manual trigger
                 outreachMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
                 outreachMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            } else {
+            }*/ else {
                 // If we are in position mode, let it run to the position.
                 // If we are in manual mode, stop the motor.
                 if (outreachMotor.getMode() == DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
