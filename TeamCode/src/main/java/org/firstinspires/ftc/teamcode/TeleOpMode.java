@@ -19,7 +19,7 @@ public class TeleOpMode extends LinearOpMode {
     private static final String PINCH_SERVO_NAME = "PinchServo";
 
     // --- Tuning Constants (Magic Numbers) ---
-    private static final double DRIVE_SPEED_SCALER = 0.5;
+    private static final double DRIVE_SPEED_SCALER = 0.3;
     private static final double MOTOR_POWER_FORWARD = 0.30;
     private static final double MOTOR_POWER_REVERSE = -0.30;
     private static final int MOTOR_TARGET_UP = 1300;
